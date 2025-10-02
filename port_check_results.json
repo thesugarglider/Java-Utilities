@@ -1,0 +1,30 @@
+[
+  {
+    "host": "google.com",
+    "port": 80,
+    "reachable": true,
+    "message": "Connection successful",
+    "timestamp": "Thu Oct 02 21:02:48 IST 2025"
+  },
+  {
+    "host": "github.com",
+    "port": 443,
+    "reachable": true,
+    "message": "Connection successful",
+    "timestamp": "Thu Oct 02 21:02:49 IST 2025"
+  },
+  {
+    "host": "localhost",
+    "port": 8080,
+    "reachable": false,
+    "message": "Connection refused",
+    "timestamp": "Thu Oct 02 21:02:49 IST 2025"
+  },
+  {
+    "host": "example.com",
+    "port": 22,
+    "reachable": false,
+    "message": "Timeout after 10 seconds",
+    "timestamp": "Thu Oct 02 21:02:49 IST 2025"
+  }
+]

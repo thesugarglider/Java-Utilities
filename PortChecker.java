@@ -1,8 +1,9 @@
+import java.io.BufferedReader;
+import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.net.Socket;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.concurrent.*;
@@ -10,31 +11,117 @@ import java.util.concurrent.*;
 public class PortChecker {
 
     public static void main(String[] args) {
-        // Define hosts and ports to check
-        List<HostPort> targets = Arrays.asList(
-                new HostPort("google.com", 80),
-                new HostPort("github.com", 443),
-                new HostPort("localhost", 8080),
-                new HostPort("example.com", 22)
-        );
+        try {
+            // Read configuration from JSON file
+            List<HostConfig> hosts = readConfigFromJson("hosts_config.json");
+            int timeout = 5000;
+            int maxThreads = 10;
 
-        // Check connectivity
-        List<PortCheckResult> results = checkPorts(targets);
+            if (!hosts.isEmpty()) {
+                System.out.println("Loaded " + hosts.size() + " hosts from config");
 
-        // Write results to JSON file
-        writeResultsToJson(results, "port_check_results.json");
+                // Check port connectivity
+                List<PortCheckResult> results = checkPorts(hosts);
 
-        System.out.println("Port check completed. Results written to port_check_results.json");
+                // Write results to JSON file
+                writeResultsToJson(results, "port_check_results.json");
+
+                System.out.println("Port check completed. Results written to port_check_results.json");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
-    public static List<PortCheckResult> checkPorts(List<HostPort> targets) {
+    public static List<HostConfig> readConfigFromJson(String configFile) {
+        List<HostConfig> hosts = new ArrayList<>();
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(configFile))) {
+            StringBuilder jsonContent = new StringBuilder();
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                jsonContent.append(line);
+            }
+
+            String json = jsonContent.toString();
+
+            // Simple JSON parsing (for basic structure)
+            // Extract hosts array content
+            int hostsStart = json.indexOf("\"hosts\":") + 8;
+            int hostsEnd = json.indexOf("]", hostsStart) + 1;
+
+            if (hostsStart > 8 && hostsEnd > hostsStart) {
+                String hostsArray = json.substring(hostsStart, hostsEnd);
+
+                // Split by host objects
+                String[] hostObjects = hostsArray.split("\\},\\s*\\{");
+
+                for (String hostObj : hostObjects) {
+                    // Clean up the string
+                    hostObj = hostObj.replaceAll("[\\[\\]{}]", "").trim();
+
+                    if (!hostObj.isEmpty()) {
+                        String[] fields = hostObj.split(",");
+                        String host = null;
+                        int port = 0;
+                        String description = "";
+
+                        for (String field : fields) {
+                            String[] keyValue = field.split(":");
+                            if (keyValue.length == 2) {
+                                String key = keyValue[0].trim().replace("\"", "");
+                                String value = keyValue[1].trim().replace("\"", "");
+
+                                switch (key) {
+                                    case "host": host = value; break;
+                                    case "port": port = Integer.parseInt(value); break;
+                                    case "description": description = value; break;
+                                }
+                            }
+                        }
+
+                        if (host != null && port > 0) {
+                            hosts.add(new HostConfig(host, port, description));
+                        }
+                    }
+                }
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error reading config file: " + e.getMessage());
+        }
+
+        return hosts;
+    }
+
+    // Rest of the methods (checkPorts, checkSinglePort, writeResultsToJson) remain similar
+    // to the previous examples, just using HostConfig instead of HostPort
+
+    static class HostConfig {
+        private final String host;
+        private final int port;
+        private final String description;
+
+        public HostConfig(String host, int port, String description) {
+            this.host = host;
+            this.port = port;
+            this.description = description;
+        }
+
+        public String getHost() { return host; }
+        public int getPort() { return port; }
+        public String getDescription() { return description; }
+    }
+
+    public static List<PortCheckResult> checkPorts(List<HostConfig> targets) {
         List<PortCheckResult> results = new ArrayList<>();
         ExecutorService executor = Executors.newFixedThreadPool(10);
 
         try {
             List<Future<PortCheckResult>> futures = new ArrayList<>();
 
-            for (HostPort target : targets) {
+            for (HostConfig target : targets) {
                 Callable<PortCheckResult> task = () -> checkSinglePort(target);
                 futures.add(executor.submit(task));
             }
@@ -60,7 +147,7 @@ public class PortChecker {
         return results;
     }
 
-    private static PortCheckResult checkSinglePort(HostPort target) {
+    private static PortCheckResult checkSinglePort(HostConfig target) {
         String host = target.getHost();
         int port = target.getPort();
 
@@ -110,19 +197,6 @@ public class PortChecker {
     }
 
     // Helper classes
-    static class HostPort {
-        private final String host;
-        private final int port;
-
-        public HostPort(String host, int port) {
-            this.host = host;
-            this.port = port;
-        }
-
-        public String getHost() { return host; }
-        public int getPort() { return port; }
-    }
-
     static class PortCheckResult {
         private final String host;
         private final int port;

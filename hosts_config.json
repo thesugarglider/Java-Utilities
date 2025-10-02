@@ -1,0 +1,31 @@
+{
+  "hosts": [
+    {
+      "host": "google.com",
+      "port": 80,
+      "description": "Google HTTP"
+    },
+    {
+      "host": "github.com",
+      "port": 443,
+      "description": "GitHub HTTPS"
+    },
+    {
+      "host": "localhost",
+      "port": 8080,
+      "description": "Local development server"
+    },
+    {
+      "host": "example.com",
+      "port": 22,
+      "description": "SSH port"
+    },
+    {
+      "host": "8.8.8.8",
+      "port": 53,
+      "description": "Google DNS"
+    }
+  ],
+  "defaultTimeout": 5000,
+  "maxThreads": 10
+}
